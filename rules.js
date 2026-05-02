@@ -3,56 +3,52 @@ export function decideBestAction(category, merchant, trigger, customer) {
 
   const rating = merchant?.performance?.rating || 4.2;
   const hasOffer = (merchant?.offers || []).length > 0;
+  const demand = trigger?.search_count || 0;
+  const drop = trigger?.drop_percent || 0;
+  const inactive = customer?.inactive_days || 0;
 
-  // 🔥 ACTION 1: Create Offer
   if (trigger.type === "spike" && !hasOffer) {
     actions.push({
       type: "CREATE_OFFER",
-      score: 9 + (trigger.search_count || 0) / 100
+      score: 8 + demand / 100
     });
   }
 
-  // 🔥 ACTION 2: Boost Existing Offer
   if (trigger.type === "spike" && hasOffer) {
     actions.push({
       type: "BOOST_OFFER",
-      score: 8
+      score: 7 + demand / 150
     });
   }
 
-  // 🔥 ACTION 3: Recovery
   if (trigger.type === "dip") {
     actions.push({
       type: "RECOVERY",
-      score: 9
+      score: 8 + drop / 10
     });
   }
 
-  // 🔥 ACTION 4: Festival push
   if (trigger.type === "festival") {
     actions.push({
       type: "FESTIVE",
-      score: 8
-    });
-  }
-
-  // 🔥 ACTION 5: Improve listing
-  if (rating < 4) {
-    actions.push({
-      type: "IMPROVE_LISTING",
       score: 7
     });
   }
 
-  // 🔥 ACTION 6: Reactivation
-  if (customer?.inactive_days > 20) {
+  if (inactive > 20) {
     actions.push({
       type: "REACTIVATE",
-      score: 8
+      score: 7 + inactive / 10
     });
   }
 
-  // fallback
+  if (rating < 4) {
+    actions.push({
+      type: "IMPROVE_LISTING",
+      score: 6 + (4 - rating)
+    });
+  }
+
   if (actions.length === 0) {
     actions.push({
       type: "GENERIC",
@@ -60,6 +56,5 @@ export function decideBestAction(category, merchant, trigger, customer) {
     });
   }
 
-  // ✅ pick best
   return actions.sort((a, b) => b.score - a.score)[0].type;
 }

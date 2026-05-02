@@ -1,5 +1,5 @@
 import { decideBestAction } from "./rules.js";
-import { getSmartPrice, urgencyText, today } from "./utils.js";
+import { getSmartPrice, today } from "./utils.js";
 
 export function compose(category, merchant, trigger, customer) {
   const action = decideBestAction(category, merchant, trigger, customer);
@@ -9,84 +9,86 @@ export function compose(category, merchant, trigger, customer) {
   const rating = merchant?.performance?.rating || 4.2;
 
   const price = getSmartPrice(category, merchant);
-  const urgency = urgencyText(trigger);
+
+  const demand = trigger?.search_count || 120;
+  const drop = trigger?.drop_percent || 25;
+  const inactive = customer?.inactive_days || 30;
 
   let message = "";
   let cta = "";
   let rationale = "";
 
-  // 🎯 CATEGORY STYLE
-  const styles = {
-    dentist: "Patients trust verified clinics.",
-    salon: "Customers prefer visible transformations.",
+  // 🔥 CATEGORY TONE
+  const toneMap = {
+    dentist: "Patients prefer trusted clinics.",
+    salon: "Customers love visible results.",
     restaurant: "Hungry customers decide fast.",
-    gym: "People act on motivation spikes.",
-    pharmacy: "Quick availability matters most."
+    gym: "Motivation peaks drive action.",
+    pharmacy: "Quick access matters most."
   };
 
-  const styleLine = styles[category] || "";
+  const tone = toneMap[category] || "";
+
+  // 🔥 TIME URGENCY
+  const timeTag = trigger.type === "spike" ? "right now" : "today";
 
   // =========================
 
   if (action === "CREATE_OFFER") {
-    const searches = trigger.search_count || 150;
+    message = `${demand}+ people searched "${trigger.keyword}" near ${city} today. ${tone} Competitors are already running offers. You currently have none. Launch a ₹${price} deal ${timeTag} to capture this demand?`;
 
-    message = `${searches}+ people searched "${trigger.keyword}" near ${city} today. ${styleLine} You don’t have an active offer. Launch a ₹${price} deal ${urgency} to capture this demand?`;
-
-    cta = `Launch ₹${price} offer`;
-    rationale = "Spike demand + no offer";
+    cta = `Launch ₹${price} offer now`;
+    rationale = "High demand + no offer + competitor pressure";
   }
 
   else if (action === "BOOST_OFFER") {
-    message = `Search demand for "${trigger.keyword}" is rising in ${city}. Your offer is live but visibility can increase conversions. Boost it ${urgency}?`;
+    message = `${demand}+ searches for "${trigger.keyword}" near ${city} today. Your offer exists but visibility is low. Boost it ${timeTag} to capture more customers?`;
 
     cta = "Boost my offer";
     rationale = "Demand spike + existing offer";
   }
 
   else if (action === "RECOVERY") {
-    const drop = trigger.drop_percent || 25;
-
-    message = `Your orders dropped ${drop}% this week at ${name}. A ₹${price} limited-time offer can recover conversions quickly. Start ${urgency}?`;
+    message = `Your orders dropped ${drop}% this week at ${name}. A ₹${price} limited-time deal can quickly recover conversions. Start ${timeTag}?`;
 
     cta = "Recover sales now";
-    rationale = "Sales drop";
+    rationale = "Sales drop recovery";
   }
 
   else if (action === "FESTIVE") {
-    message = `${trigger.festival_name} is approaching. Nearby businesses are already promoting deals. Create a festive campaign for ${name} ${urgency}?`;
+    message = `${trigger.festival_name} is approaching. Nearby businesses are already promoting deals. Create a festive campaign for ${name} ${timeTag}?`;
 
     cta = "Create festive campaign";
     rationale = "Seasonal opportunity";
   }
 
   else if (action === "REACTIVATE") {
-    message = `Customers inactive for ${customer?.inactive_days}+ days can be re-engaged with a ₹${price} comeback offer. Send it ${urgency}?`;
+    message = `Customers inactive for ${inactive}+ days can return with a ₹${price} comeback offer. Send it ${timeTag}?`;
 
     cta = "Send comeback offer";
-    rationale = "Customer inactivity";
+    rationale = "Customer reactivation";
   }
 
   else if (action === "IMPROVE_LISTING") {
-    message = `Your rating is ${rating}. Better photos and reviews increase conversions significantly. Improve your listing ${urgency}?`;
+    message = `Your rating is ${rating}. Listings with better reviews and photos get more clicks. Improve your listing ${timeTag}?`;
 
     cta = "Improve my listing";
     rationale = "Low rating impact";
   }
 
   else {
-    message = `Want to boost performance at ${name}? I can run a smart campaign ${urgency}.`;
+    message = `Want to boost performance at ${name}? I can run a smart campaign ${timeTag}.`;
     cta = "Start campaign";
     rationale = "Fallback";
   }
 
   // 🔥 CUSTOMER PERSONALIZATION
   if (customer?.type === "loyal") {
-    message += " This helps retain loyal customers.";
+    message += " This helps retain your loyal customers.";
   }
 
   if (customer?.type === "new") {
-    message += " This attracts new customers.";
+    message += " This attracts new users.";
   }
 
   return {
