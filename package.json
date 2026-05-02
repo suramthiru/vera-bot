@@ -1,0 +1,13 @@
+{
+  "name": "vera-advanced",
+  "version": "1.0.0",
+  "description": "Advanced Vera Message Engine",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}
